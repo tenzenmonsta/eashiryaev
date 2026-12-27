@@ -13,6 +13,14 @@ export type LibraryItem = {
 
 export const libraryItems: LibraryItem[] = [
   {
+    slug: "secret-santa",
+    title: { en: "Secret Santa", ru: "Тайный Санта" },
+    date: "",
+    tags: { en: ["interactive", "holiday"], ru: ["интерактив", "праздник"] },
+    description: { en: "A little winter surprise.", ru: "Маленький зимний сюрприз." },
+    href: { en: "/library/secret-santa", ru: "/library/secret-santa" },
+  },
+  {
     slug: "bsm-derivation",
     title: {
       en: "Black–Scholes Derivation",
