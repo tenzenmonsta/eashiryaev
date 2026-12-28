@@ -15,21 +15,25 @@ function Snowfall() {
     const surface = el;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let width = 0, height = 0, frame = 0;
-    // Each crystal is made from a random walk, reflected into six symmetric arms.
+    // Independent Gaussian increments form a Brownian path, reflected into six arms.
+    const gaussian = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
     const crystal = () => {
-      let x = 0, y = 0;
+      let x = 0, y = 0, radius = 0;
       const points: [number, number][] = [[x, y]];
-      for (let i = 0; i < 13; i++) {
-        x += 0.6 + Math.random() * 1.1;
-        y = Math.max(0, Math.min(x * 0.48, y + (Math.random() - 0.48) * 1.8));
-        points.push([x, y]);
+      for (let i = 0; i < 180; i++) {
+        x += gaussian(); y += gaussian();
+        const r = Math.hypot(x, y), sector = Math.PI / 3;
+        let angle = ((Math.atan2(y, x) % sector) + sector) % sector;
+        angle = Math.min(angle, sector - angle);
+        points.push([r * Math.cos(angle), r * Math.sin(angle)]);
+        radius = Math.max(radius, r);
       }
-      return points;
+      return points.map(([px, py]) => [px / radius, py / radius] as [number, number]);
     };
-    const flakes = Array.from({ length: 42 }, () => ({
-      x: Math.random(), y: Math.random(), size: 0.35 + Math.random() * 0.65,
-      speed: 0.2 + Math.random() * 0.45, drift: Math.random() * 6.28,
-      angle: Math.random() * 6.28, points: crystal(),
+    const flakes = Array.from({ length: 28 }, () => ({
+      x: Math.random(), y: Math.random(), size: 13 + Math.random() * 20,
+      speed: 0.18 + Math.random() * 0.35, drift: Math.random() * 6.28,
+      angle: Math.random() * 6.28, points: crystal(), phase: Math.random(),
     }));
     const resize = () => {
       width = window.innerWidth; height = window.innerHeight;
@@ -42,19 +46,21 @@ function Snowfall() {
       flakes.forEach((f) => {
         context.save(); context.translate(f.x * width, f.y * height);
         context.rotate(f.angle); context.scale(f.size, f.size);
-        context.strokeStyle = "rgba(218, 237, 255, .48)"; context.lineWidth = 0.8;
+        context.strokeStyle = "rgba(215, 225, 238, .38)"; context.lineWidth = 0.025;
+        const visible = reduced.matches ? f.points.length : Math.max(2, Math.floor(f.points.length * Math.min(1, f.phase * 2)));
         for (let arm = 0; arm < 6; arm++) {
           context.rotate(Math.PI / 3);
           for (const sign of [-1, 1]) {
             context.beginPath();
-            f.points.forEach(([x, y], i) => i ? context.lineTo(x, y * sign) : context.moveTo(x, y * sign));
+            f.points.slice(0, visible).forEach(([x, y], i) => i ? context.lineTo(x, y * sign) : context.moveTo(x, y * sign));
             context.stroke();
           }
         }
         context.restore();
         if (!reduced.matches) {
           f.y += f.speed / height; f.x += Math.sin(f.drift + f.y * 8) * 0.00015;
-          f.angle += 0.001; if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+          f.angle += 0.001; f.phase = Math.min(1, f.phase + 0.002);
+          if (f.y > 1.06) { f.y = -0.06; f.x = Math.random(); f.phase = 0; f.points = crystal(); }
         }
       });
       if (!reduced.matches) frame = requestAnimationFrame(draw);
@@ -83,8 +89,6 @@ export default function SecretSanta() {
       <div className={styles.content}>
         <Link className={styles.back} href="/library">← В библиотеку</Link>
         <section className={styles.card}>
-          <div className={styles.star} aria-hidden="true">✳</div>
-          <p className={styles.eyebrow}>МАЛЕНЬКАЯ ЗИМНЯЯ ИСТОРИЯ</p>
           <h1>Тайный Санта</h1>
           {!unlocked ? <>
             <p className={styles.intro}>Здесь спрятано кое-что особенное.<br />Введите пароль, чтобы войти.</p>
@@ -105,13 +109,11 @@ export default function SecretSanta() {
               <p className={styles.intro}>Привет, {person}!</p>
               <div className={styles.message}>
                 <p>Итоги игры подводятся <strong>6 декабря в среду</strong>.</p>
-                {person === "Алина" && <p className={styles.invitation}>А пока у меня есть идея: Алина, пойдёшь со мной на свидание? ♡<br /><small>Егор</small></p>}
               </div>
               <button className={styles.reset} onClick={() => setPerson(null)}>← Выбрать другого участника</button>
             </>}
           </>}
         </section>
-        <p className={styles.footer}>С теплом и немного волшебства ✦</p>
       </div>
     </main>
   </>;
