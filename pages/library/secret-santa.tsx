@@ -77,6 +77,15 @@ export default function SecretSanta() {
   const [unlocked, setUnlocked] = useState(false);
   const [error, setError] = useState(false);
   const [person, setPerson] = useState<"Алина" | "Егор" | null>(null);
+  const [egorLogin, setEgorLogin] = useState(false);
+  const [egorPassword, setEgorPassword] = useState("");
+  const [egorError, setEgorError] = useState(false);
+  function enterEgor(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (egorPassword.trim().toLowerCase() === "moroz") {
+      setPerson("Егор"); setEgorLogin(false); setEgorError(false); setEgorPassword("");
+    } else setEgorError(true);
+  }
   function enter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (password.trim().toLowerCase() === "santa") { setUnlocked(true); setError(false); }
@@ -99,16 +108,26 @@ export default function SecretSanta() {
               <button type="submit">Войти <span>→</span></button>
             </form>
           </> : <>
-            {!person ? <>
+            {!person && egorLogin ? <>
+              <p className={styles.intro}>Введите пароль участника Егора.</p>
+              <form onSubmit={enterEgor} className={styles.form}>
+                <label htmlFor="egor-password">Пароль Егора</label>
+                <input id="egor-password" type="password" value={egorPassword} onChange={(e) => setEgorPassword(e.target.value)} autoComplete="off" placeholder="•••••" />
+                {egorError && <p className={styles.error} role="alert">Не совсем так. Попробуйте ещё раз.</p>}
+                <button type="submit">Войти <span>→</span></button>
+              </form>
+              <button className={styles.reset} onClick={() => { setEgorLogin(false); setEgorPassword(""); setEgorError(false); }}>← Выбрать другого участника</button>
+            </> : !person ? <>
               <p className={styles.intro}>У каждого сюрприза есть своя история.<br />Выберите, кто вы:</p>
               <div className={styles.choices}>
                 <button onClick={() => setPerson("Алина")}>Алина <span>↗</span></button>
-                <button onClick={() => setPerson("Егор")}>Егор <span>↗</span></button>
+                <button onClick={() => setEgorLogin(true)}>Егор <span>↗</span></button>
               </div>
             </> : <>
               <p className={styles.intro}>Привет, {person}!</p>
               <div className={styles.message}>
-                <p>Итоги игры подводятся <strong>6 декабря в среду</strong>.</p>
+                {person === "Алина" && <p>Вы дарите подарок <strong>Егору</strong>. Бюджет: <strong>0–100 ₽</strong>.</p>}
+                <p>Итоги игры подводятся <strong>6 декабря в среду в ресторане</strong>.</p>
               </div>
               <button className={styles.reset} onClick={() => setPerson(null)}>← Выбрать другого участника</button>
             </>}
